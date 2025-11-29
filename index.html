@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SVG → &lt;symbol&gt; converter (fixed)</title>
+<style>
+  :root{--bg:#fff;--muted:#6b7280;--accent:#334155;--tag:#7c3aed;--attr:#0f766e;--val:#be185d}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:20px;background:var(--bg);color:#111}
+  .wrap{max-width:980px;margin:0 auto;gap:18px;display:grid}
+  h1{font-size:18px;margin:0 0 6px}
+  .row{display:flex;gap:18px;flex-wrap:wrap}
+  .col{flex:1 1 420px;min-width:300px}
+  label{display:block;margin-bottom:6px;font-weight:600}
+  textarea{width:100%;height:240px;padding:10px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; font-size:13px;box-sizing:border-box;border:1px solid #e6e6e6;border-radius:8px;resize:vertical}
+  input[type="text"]{width:100%;padding:8px;font-size:14px;box-sizing:border-box;border:1px solid #e6e6e6;border-radius:6px}
+  button{margin-top:8px;padding:8px 12px;font-size:14px;cursor:pointer;border-radius:6px;border:0;background:#111;color:#fff}
+  button.secondary{background:#6b7280}
+  pre.output{background:#0f172a;color:#e6eef8;padding:12px;border-radius:8px;overflow:auto;min-height:56px}
+  .controls{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .toast{margin-left:10px;font-weight:700;color:green}
+  /* simple syntax highlight */
+  .code {white-space:pre-wrap;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace;font-size:13px}
+  .code .tag { color: var(--tag); }
+  .code .attr { color: var(--attr); }
+  .code .val { color: var(--val); }
+  .code .punct { color: #94a3b8 }
+  .manual{margin-top:28px;padding:16px;border-radius:8px;background:#f8fafc;border:1px solid #e6eef8}
+  .srdev-icon { width:24px; height:24px; fill:currentColor; display:inline-block; vertical-align:middle;}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SVG → &lt;symbol&gt; converter (fixed)</h1>
+    <p style="margin:6px 0 14px;color:var(--muted)">Paste a full &lt;svg&gt; element, choose an id and click Convert. Generated symbol is ready to paste into <code>/assets/icons.svg</code>. Usage snippet uses <code>srdev-icon</code> class.</p>
+
+    <div class="row">
+      <div class="col">
+        <label for="inputSvg">Input SVG</label>
+        <textarea id="inputSvg" placeholder='Paste your full &lt;svg ... &gt; ... &lt;/svg&gt; here'></textarea>
+        <div style="margin-top:8px">
+          <label for="symId">Symbol id (example: <code>user-setting</code>)</label>
+          <input id="symId" placeholder="symbol-id (required)" />
+        </div>
+        <div class="controls">
+          <button id="convertBtn">Convert →</button>
+          <button id="clearBtn" class="secondary">Clear</button>
+          <button id="pasteExample" class="secondary">Paste example</button>
+        </div>
+      </div>
+
+      <div class="col">
+        <label>Generated &lt;symbol&gt; (paste inside <code>/assets/icons.svg</code>)</label>
+        <pre id="outSymbol" class="output code" aria-live="polite" spellcheck="false"></pre>
+        <div style="margin-top:8px">
+          <button id="copySymbol">Copy symbol</button><span id="symToast" class="toast" aria-hidden="true"></span>
+        </div>
+
+        <hr style="margin:14px 0">
+
+        <label>Usage snippet</label>
+        <pre id="outUse" class="output code" aria-live="polite" spellcheck="false"></pre>
+        <div style="margin-top:8px">
+          <button id="copyUse">Copy usage</button><span id="useToast" class="toast" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <section class="manual" id="manual">
+      <h2 style="margin:0 0 8px">Quick User Manual</h2>
+
+      <h3 style="margin:8px 0 4px">1) Make <code>/assets/icons.svg</code></h3>
+      <pre style="margin:0 0 8px;background:#fff;padding:12px;border-radius:6px;border:1px solid #e6eef8;">
+&lt;!-- /assets/icons.svg --&gt;
+&lt;svg xmlns="http://www.w3.org/2000/svg" style="display:none"&gt;
+  &lt;symbol id="search" viewBox="0 0 24 24"&gt;
+    &lt;path d="M21 21l-5.2-5.2A7 7 0 1 0 5 5a7 7 0 0 0 10.8 9.8L21 21z"/&gt;
+  &lt;/symbol&gt;
+
+  &lt;symbol id="user-setting" viewBox="0 0 24 24"&gt;
+    ...paths...
+  &lt;/symbol&gt;
+&lt;/svg&gt;
+      </pre>
+
+      <h3 style="margin:8px 0 4px">2) Use icons in HTML (exact snippet produced by the tool)</h3>
+      <pre style="margin:0 0 8px;background:#fff;padding:12px;border-radius:6px;border:1px solid #e6eef8;">
+&lt;svg class="srdev-icon"&gt;&lt;use href="/assets/icons.svg#user-setting"&gt;&lt;/use&gt;&lt;/svg&gt;
+      </pre>
+
+      <h3 style="margin:8px 0 4px">3) Default CSS (you can override)</h3>
+      <pre style="margin:0 0 8px;background:#fff;padding:12px;border-radius:6px;border:1px solid #e6eef8;">
+.srdev-icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  display: inline-block;
+  vertical-align: middle;
+}
+      </pre>
+
+      <h3 style="margin:8px 0 4px">4) Notes</h3>
+      <ul style="margin:0 0 8px;padding-left:18px">
+        <li>Keep one <code>icons.svg</code> file and paste all generated &lt;symbol&gt; entries there.</li>
+        <li>Make sure <code>/assets/icons.svg</code> is publicly accessible by the pages you serve from.</li>
+        <li>If you run into clipboard issues locally, the fallback will copy using a hidden textarea.</li>
+      </ul>
+    </section>
+  </div>
+
+<script>
+/* ---------- helpers ---------- */
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// small, safe highlighter: highlights tags, attributes, values roughly
+function highlightCode(s){
+  // escape first
+  let out = escapeHtml(s);
+  // tag open/close
+  out = out.replace(/(&lt;\/?)([a-zA-Z0-9:-]+)([^&]*?)(&gt;)/g, function(_, open, tag, rest, close){
+    // highlight attributes inside rest
+    let r = rest.replace(/([a-zA-Z:-]+)(=)(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;|[^\\s&]+)/g, function(m, name, eq, val){
+      return `<span class="attr">${name}</span><span class="punct">${eq}</span><span class="val">${val}</span>`;
+    });
+    return `<span class="punct">${open}</span><span class="tag">${tag}</span>${r}<span class="punct">${close}</span>`;
+  });
+  return out;
+}
+
+/* ---------- convert/serialize ---------- */
+function sanitizeInner(serialized){
+  // remove any xmlns declarations from inner fragments to avoid duplicates
+  return serialized.replace(/\s+xmlns(:\w+)?=(".*?"|'.*?')/g, '');
+}
+
+function computeViewBox(svgEl){
+  let vb = svgEl.getAttribute('viewBox');
+  if(vb) return vb;
+  const w = svgEl.getAttribute('width'), h = svgEl.getAttribute('height');
+  if(w && h){
+    const wn = parseFloat(w), hn = parseFloat(h);
+    if(!isNaN(wn) && !isNaN(hn) && wn>0 && hn>0) return `0 0 ${wn} ${hn}`;
+  }
+  return null;
+}
+
+function convert(svgText, id){
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(svgText, 'image/svg+xml');
+  const svg = doc.querySelector('svg');
+  if(!svg) return { error: 'No <svg> found. Paste the complete <svg>...</svg>.' };
+
+  // compute viewBox
+  let viewBox = computeViewBox(svg) || '0 0 24 24';
+
+  // serialize children
+  const serializer = new XMLSerializer();
+  let inner = '';
+  for(const node of Array.from(svg.childNodes)){
+    // skip whitespace-only text nodes
+    if(node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) continue;
+    inner += serializer.serializeToString(node);
+  }
+
+  // strip xmlns attributes from inner to keep symbol tidy
+  inner = sanitizeInner(inner);
+
+  const symbol = `<symbol id="${id}" viewBox="${viewBox}">\n${inner}\n</symbol>`;
+  // simple usage snippet (no aria, no focusable) per request, uses srdev-icon
+  const usage = `<svg class="srdev-icon"><use href="/assets/icons.svg#${id}"></use></svg>`;
+  return { symbol, usage };
+}
+
+/* ---------- clipboard (robust) ---------- */
+async function copyText(text){
+  if(!text) return false;
+  // primary
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try{
+      await navigator.clipboard.writeText(text);
+      return true;
+    }catch(e){
+      // fallthrough to fallback
+    }
+  }
+  // fallback using textarea + execCommand
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  }catch(e){
+    return false;
+  }
+}
+
+/* ---------- wiring ---------- */
+const input = document.getElementById('inputSvg');
+const idInput = document.getElementById('symId');
+const convertBtn = document.getElementById('convertBtn');
+const clearBtn = document.getElementById('clearBtn');
+const pasteExample = document.getElementById('pasteExample');
+
+const outSymbol = document.getElementById('outSymbol');
+const outUse = document.getElementById('outUse');
+const copySymbol = document.getElementById('copySymbol');
+const copyUse = document.getElementById('copyUse');
+const symToast = document.getElementById('symToast');
+const useToast = document.getElementById('useToast');
+
+convertBtn.addEventListener('click', ()=>{
+  const txt = input.value.trim();
+  const id = (idInput.value || '').trim();
+  if(!txt){ alert('Please paste an <svg>…'); return; }
+  if(!id){ alert('Please enter a symbol id (e.g. user-setting).'); return; }
+  const res = convert(txt, id);
+  if(res.error){ outSymbol.textContent = res.error; outUse.textContent = ''; return; }
+  outSymbol.innerHTML = highlightCode(res.symbol);
+  outUse.innerHTML = highlightCode(res.usage);
+  outSymbol.dataset.raw = res.symbol;
+  outUse.dataset.raw = res.usage;
+});
+
+copySymbol.addEventListener('click', async ()=>{
+  const raw = outSymbol.dataset.raw || '';
+  const ok = await copyText(raw);
+  symToast.textContent = ok ? 'Copied!' : 'Copy failed';
+  setTimeout(()=> symToast.textContent = '', 1200);
+});
+copyUse.addEventListener('click', async ()=>{
+  const raw = outUse.dataset.raw || '';
+  const ok = await copyText(raw);
+  useToast.textContent = ok ? 'Copied!' : 'Copy failed';
+  setTimeout(()=> useToast.textContent = '', 1200);
+});
+
+clearBtn.addEventListener('click', ()=>{
+  input.value = '';
+  idInput.value = '';
+  outSymbol.textContent = '';
+  outUse.textContent = '';
+  outSymbol.dataset.raw = '';
+  outUse.dataset.raw = '';
+});
+
+pasteExample.addEventListener('click', ()=>{
+  // a multi-path example (user-setting-like)
+  const ex = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g><path d="m9 10c-2.757 0-5-2.243-5-5s2.243-5 5-5 5 2.243 5 5-2.243 5-5 5zm0-9c-2.206 0-4 1.794-4 4s1.794 4 4 4 4-1.794 4-4-1.794-4-4-4z"/></g><g><path d="m8.5 21h-8c-.276 0-.5-.224-.5-.5v-4c0-2.481 2.019-4.5 4.5-4.5h6c.276 0 .5.224.5.5s-.224.5-.5.5h-6c-1.93 0-3.5 1.57-3.5 3.5v3.5h7.5c.276 0 .5.224.5.5s-.224.5-.5.5z"/></g><g><g><path d="m17 20c-1.378 0-2.5-1.122-2.5-2.5s1.122-2.5 2.5-2.5 2.5 1.122 2.5 2.5-1.122 2.5-2.5 2.5zm0-4c-.827 0-1.5.673-1.5 1.5s.673 1.5 1.5 1.5 1.5-.673 1.5-1.5-.673-1.5-1.5-1.5z"/></g><g><path d="m17.797 24h-1.595c-.516 0-.944-.387-.995-.901l-.127-1.271c-.303-.135-.592-.303-.865-.503l-1.168.527c-.469.214-1.02.035-1.277-.412l-.797-1.381c-.258-.447-.136-1.011.282-1.312l1.029-.74c-.02-.155-.034-.327-.034-.507s.014-.353.034-.507l-1.029-.74c-.418-.301-.54-.865-.282-1.312l.797-1.381c.258-.447.806-.624 1.277-.412l1.168.527c.273-.2.562-.368.865-.503l.127-1.271c.051-.513.479-.9.995-.9h1.595c.516 0 .944.387.995.901l.127 1.271c.304.135.593.304.865.503l1.168-.527c.471-.211 1.02-.034 1.277.412l.797 1.381c.258.447.136 1.011-.282 1.312l-1.029.74c.02.155.034.327.034.507s-.014.353-.034.507l1.029.74c.418.301.54.865.282 1.312l-.796 1.38c-.258.446-.805.625-1.277.412l-1.168-.527c-.273.2-.562.368-.865.503l-.128 1.272c-.051.513-.479.9-.995.9z"/></g></g></svg>`;
+  input.value = ex;
+  idInput.value = 'user-setting';
+});
+</script>
+</body>
+</html>
